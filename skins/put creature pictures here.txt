@@ -1,0 +1,2 @@
+Put creature pictures here, then click "Import folder" on the page.
+Example: Boreal.png

@@ -1,0 +1,2 @@
+Put pictures of creatures you are selling here, then click "Import folder" on the page.
+Example: Boreal.png
