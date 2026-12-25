@@ -7,6 +7,8 @@ HOW TO USE
 4. Click "Preview" to see the clean version.
 5. Click "Save as image". The PNG goes to your Downloads folder.
    Drop it into Discord.
+Not sure how something works? Click "? Guide" at the top: a cursor shows
+every step on a demo page. Your own data is not touched.
 
 PICTURES
 - Click a "?" square or drop a picture on it.

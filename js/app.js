@@ -32,6 +32,7 @@
   }
 
   let state, mode = 'edit', tab = 'info', timer, dirty = false, storageOk = true;
+  let kept = null; // the real page while the guide shows its demo page
   const skin = () => state.skins[state.active];
 
   let statusText = '';
@@ -40,10 +41,11 @@
     clearTimeout(timer);
     if (!dirty || !storageOk) return;
     dirty = false;
-    try { await Store.save(state); if (!dirty) status('Saved'); }
+    try { await Store.save(kept ? kept.state : state); if (!dirty) status('Saved'); }
     catch (e) { console.error(e); dirty = true; status('NOT SAVED', true); toast(T('Could not save in this browser. Use "Export backup" to keep your work.'), 'error'); }
   }
   function touch() {
+    if (kept) return; // nothing from the demo page is saved
     dirty = true;
     if (!storageOk) return;
     status('Saving...');
@@ -162,7 +164,7 @@
   // ---------- dialogs ----------
   const dlg = $('dlg');
   dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
-  function openDialog(...kids) { dlg.replaceChildren(...kids); if (!dlg.open) dlg.showModal(); }
+  function openDialog(...kids) { dlg.replaceChildren(...kids); dlg.classList.toggle('demo', !!kept); if (!dlg.open) kept ? dlg.show() : dlg.showModal(); }
 
   const KINDS = { creatures: 'creature', palettes: 'palette', materials: 'material', mutations: 'mutation', species: 'species', tokens: 'token', plushies: 'plushie', traits: 'trait' };
   // skip: names that are already taken. Lists without own names (traits) have no "+ Add".
@@ -452,20 +454,36 @@
     state = next; touch(); render(); toast(T('Backup restored'));
   }
 
+  // ---------- the guide (guide.js) plays on a demo page; the real one waits in "kept" ----------
+  const guide = {
+    get state() { return state; },
+    render: () => render(),
+    closeList: () => dlg.close(),
+    snap: () => structuredClone({ state, tab, mode }),
+    restore(s) { ({ state, tab, mode } = structuredClone(s)); bar(); render(); },
+    enter() {
+      flush();
+      kept = { state, tab, mode, y: scrollY };
+      guide.restore({ state: Store.clean({ skins: [newSkin('')] }), tab: 'info', mode: 'edit' }); scrollTo(0, 0);
+    },
+    leave() { const k = kept; kept = null; ({ state, tab, mode } = k); bar(); render(); scrollTo(0, k.y); }
+  };
+
   function bar() {
     const b = (text, onclick, attrs) => h('button', { type: 'button', class: 'btn', onclick, ...attrs }, T(text));
     const setTab = t => () => { tab = t; bar(); render(); };
     const setMode = m => () => { mode = m; bar(); render(); };
     const old = $('status');
-    $('bar').replaceChildren(
+    $('bar').replaceChildren(...[
       b('Info', setTab('info'), { 'aria-current': tab === 'info' && 'page', 'data-sfx': 'tab' }),
       b('Trades', setTab('trades'), { 'aria-current': tab === 'trades' && 'page', 'data-sfx': 'tab' }),
+      window.Guide && b('? Guide', () => Guide.start(guide), { id: 'guide', title: T('Show how to fill everything in'), 'data-sfx': 'open' }),
       h('span', { class: 'space' }), old || h('span', { id: 'status' }),
       b('Import folder', () => chooseFiles({ folder: true, multiple: true }, importFolder)),
       b('Export backup', () => { Store.exportBackup(state); toast(T('Backup saved to your Downloads folder')); }),
       b('Import backup', () => chooseFiles({ accept: '.json' }, importBackup)),
       h('div', { class: 'seg' }, b('Edit', setMode('edit'), { 'aria-pressed': String(mode === 'edit') }), b('Preview', setMode('preview'), { 'aria-pressed': String(mode === 'preview') })),
-      b('Save as image', e => saveImage(e), { class: 'btn main' }));
+      b('Save as image', e => saveImage(e), { class: 'btn main' })].filter(Boolean));
     // The corner: music, sounds, language.
     const sw = (text, id, what, title) => what && b(text, () => { what.toggle(); bar(); }, { id, title: T(title), 'aria-pressed': String(what.on) });
     const lang = (l, name) => b(l.toUpperCase(), () => { Lang.set(l); if (statusText) $('status').textContent = T(statusText); bar(); render(); }, { lang: l, title: name, 'aria-label': name, 'aria-pressed': String(Lang.now === l), 'data-sfx': 'tab' });
