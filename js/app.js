@@ -458,6 +458,7 @@
   const guide = {
     get state() { return state; },
     render: () => render(),
+    tools,
     closeList: () => dlg.close(),
     snap: () => structuredClone({ state, tab, mode }),
     restore(s) { ({ state, tab, mode } = structuredClone(s)); bar(); render(); },
@@ -468,6 +469,17 @@
     },
     leave() { const k = kept; kept = null; ({ state, tab, mode } = k); bar(); render(); scrollTo(0, k.y); }
   };
+
+  // Music, sounds, language. The same buttons stand in the corner and in the guide; "after" is called there after a click.
+  const LANGS = { en: 'English', ru: 'Русский', ko: '한국어', es: 'Español' };
+  function tools(after) {
+    const btn = (key, text, onclick, attrs) => h('button', { type: 'button', class: 'btn', 'data-tool': key, onclick: () => { onclick(); after?.(key); }, ...attrs }, text);
+    const sw = (key, text, what, title) => what && btn(key, T(text), () => { what.toggle(); bar(); }, { id: !after && key, title: T(title), 'aria-pressed': String(what.on) });
+    const lang = l => btn(l, after ? LANGS[l] : l.toUpperCase(), () => { Lang.set(l); if (statusText) $('status').textContent = T(statusText); bar(); render(); },
+      { lang: l, title: LANGS[l], 'aria-label': LANGS[l], 'aria-pressed': String(Lang.now === l), 'data-sfx': 'tab' });
+    return [sw('music', 'Music', window.Music, 'Turn background music on or off'), sw('sound', 'Sound', window.Sounds, 'Turn interface sounds on or off'),
+      h('div', { class: 'seg langs' }, ...Object.keys(LANGS).map(lang))].filter(Boolean);
+  }
 
   function bar() {
     const b = (text, onclick, attrs) => h('button', { type: 'button', class: 'btn', onclick, ...attrs }, T(text));
@@ -484,11 +496,7 @@
       b('Import backup', () => chooseFiles({ accept: '.json' }, importBackup)),
       h('div', { class: 'seg' }, b('Edit', setMode('edit'), { 'aria-pressed': String(mode === 'edit') }), b('Preview', setMode('preview'), { 'aria-pressed': String(mode === 'preview') })),
       b('Save as image', e => saveImage(e), { class: 'btn main' })].filter(Boolean));
-    // The corner: music, sounds, language.
-    const sw = (text, id, what, title) => what && b(text, () => { what.toggle(); bar(); }, { id, title: T(title), 'aria-pressed': String(what.on) });
-    const lang = (l, name) => b(l.toUpperCase(), () => { Lang.set(l); if (statusText) $('status').textContent = T(statusText); bar(); render(); }, { lang: l, title: name, 'aria-label': name, 'aria-pressed': String(Lang.now === l), 'data-sfx': 'tab' });
-    $('tools').replaceChildren(...[sw('Music', 'music', window.Music, 'Turn background music on or off'), sw('Sound', 'sound', window.Sounds, 'Turn interface sounds on or off'),
-      h('div', { class: 'seg' }, lang('en', 'English'), lang('ru', 'Русский'))].filter(Boolean));
+    $('tools').replaceChildren(...tools());
   }
   function render() {
     const y = scrollY;
@@ -508,6 +516,7 @@
     else { status('NOT SAVED', true); toast(T('This browser does not allow saving. Use "Export backup" to keep your work.'), 'error'); }
     document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
     window.addEventListener('pagehide', flush);
+    window.Guide?.welcome(guide); // only on the first visit
   }
   start();
 })();

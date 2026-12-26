@@ -109,7 +109,7 @@ window.Trades = (() => {
         chips.length > 0 && h('div', { class: 'chips' }, chips.map(c => h('span', { class: 'chip' }, c.replace('/', '/\u200b')))));
     }
     const doneText = T(S.done).toUpperCase();
-    const doneView = s => s.status === 'done' && h('div', { class: 'over' }, h('div', { class: 'stamp' + (doneText.length > 6 ? ' long' : '') }, doneText));
+    const doneView = s => s.status === 'done' && h('div', { class: 'over' }, h('div', { class: 'stamp' + (doneText.length > 6 || /[가-힣]/.test(doneText) ? ' long' : '') }, doneText));
     const reservedView = s => s.status === 'reserved' && h('div', { class: 'reserved' }, T('RESERVED'));
 
     // ---------- finished card ----------

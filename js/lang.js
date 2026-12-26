@@ -1,4 +1,5 @@
-// Languages. The English text in the code is the key; Russian is looked up here.
+// Languages. The English text in the code is the key; Russian is looked up here,
+// Korean and Spanish are in lang-ko.js and lang-es.js.
 // {0} is replaced with a value. Names from the game (creatures, stages, Ven, Mush) stay as they are in the game.
 window.Lang = (() => {
   const KEY = 'cos-lang';
@@ -63,14 +64,15 @@ window.Lang = (() => {
     'Cards in a row (in the picture)': 'Карточек в ряду (на картинке)', '{0} cards in a row': 'Карточек в ряду: {0}', 'Show': 'Показать', 'Show or hide: {0}': 'Показать или скрыть: {0}', 'To change a card, open its own tab.': 'Чтобы изменить карточку, откройте её вкладку.'
   };
 
+  const all = { en: {}, ru: RU, ko: {}, es: {} };
   let lang = 'en';
-  try { if (localStorage.getItem(KEY) === 'ru') lang = 'ru'; } catch { /* storage is blocked: English */ }
+  try { lang = all[localStorage.getItem(KEY)] ? localStorage.getItem(KEY) : 'en'; } catch { /* storage is blocked: English */ }
   document.documentElement.lang = lang;
 
   // "Any|m" is the English "Any" with a note for the translation; the note is never shown.
-  window.T = (text, ...values) => ((lang === 'ru' && RU[text]) || text.replace(/\|[a-z]$/, '')).replace(/\{(\d)\}/g, (m, i) => values[i] ?? m);
+  window.T = (text, ...values) => (all[lang][text] || text.replace(/\|[a-z]$/, '')).replace(/\{(\d)\}/g, (m, i) => values[i] ?? m);
   return {
-    RU,
+    all,
     get now() { return lang; },
     set(l) {
       lang = l; document.documentElement.lang = l;

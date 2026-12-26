@@ -9,6 +9,7 @@ HOW TO USE
    Drop it into Discord.
 Not sure how something works? Click "? Guide" at the top: a cursor shows
 every step on a demo page. Your own data is not touched.
+On the first visit the page offers the guide by itself.
 
 PICTURES
 - Click a "?" square or drop a picture on it.
@@ -46,7 +47,7 @@ TRADES
 
 SOUND, MUSIC, LANGUAGE
 The buttons in the corner turn the music and the button sounds off and on,
-and switch between English and Russian. The words in the picture
+and switch between English, Russian, Korean and Spanish. The words in the picture
 follow the language too. Names from the game stay in English.
 
 LISTS

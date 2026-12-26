@@ -16,13 +16,12 @@ window.Sounds = (() => {
     g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + .003); g.gain.exponentialRampToValueAtTime(.0001, at + len);
     o.connect(l).connect(g).connect(to); o.start(at); o.stop(at + len + .02);
   }
-  // A short burst of noise: a mechanical click or a thud.
-  function noise(c, to, at, { len = .02, vol = .3, freq = 3000, q = 1, type = 'bandpass' }) {
-    const b = c.createBuffer(1, Math.ceil(c.sampleRate * len), c.sampleRate), d = b.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2;
-    const s = c.createBufferSource(), l = c.createBiquadFilter(), g = c.createGain();
-    s.buffer = b; l.type = type; l.frequency.value = freq; l.Q.value = q; g.gain.value = vol;
-    s.connect(l).connect(g).connect(to); s.start(at);
+  // A soft round "pop", like a finger on wood. It has no hiss in it.
+  function pop(c, to, at, f = 420, vol = .3, len = .07) {
+    const o = c.createOscillator(), g = c.createGain();
+    o.frequency.setValueAtTime(f, at); o.frequency.exponentialRampToValueAtTime(f * .45, at + len);
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + .004); g.gain.exponentialRampToValueAtTime(.0001, at + len);
+    o.connect(g).connect(to); o.start(at); o.stop(at + len + .02);
   }
   const notes = (c, to, at, list, gap, o) => list.forEach((f, i) => tone(c, to, at + i * gap, { f, ...o }));
   const SCALE = [440, 523, 659, 784, 988, 1319]; // veneration: one more note with every level
@@ -30,23 +29,23 @@ window.Sounds = (() => {
   const STAGE_VEN = { 'Full elder': 1, Sage: 2, Master: 3, Venerated: 4, Ancient: 5 };
 
   const SOUNDS = {
-    tap(c, o, t) { noise(c, o, t, { vol: .7, freq: 3200 }); tone(c, o, t, { f: 1500, f2: 900, len: .03, vol: .1 }); },
-    on(c, o, t) { noise(c, o, t, { vol: .5 }); notes(c, o, t, [660, 990], .045, { len: .05, vol: .15 }); },
-    off(c, o, t) { noise(c, o, t, { vol: .5 }); notes(c, o, t, [880, 587], .045, { len: .05, vol: .13 }); },
-    tab(c, o, t) { noise(c, o, t, { vol: .7, freq: 1800 }); noise(c, o, t + .05, { vol: .5, freq: 3600 }); tone(c, o, t, { f: 330, f2: 495, len: .09, vol: .13, cut: 1800 }); },
-    open(c, o, t) { tone(c, o, t, { f: 260, f2: 780, len: .1, vol: .14, cut: 1600 }); noise(c, o, t + .07, { vol: .35, freq: 4000 }); },
+    tap(c, o, t) { pop(c, o, t); },
+    on(c, o, t) { notes(c, o, t, [660, 990], .045, { len: .05, vol: .15 }); },
+    off(c, o, t) { notes(c, o, t, [880, 587], .045, { len: .05, vol: .13 }); },
+    tab(c, o, t) { pop(c, o, t, 300, .26); pop(c, o, t + .055, 450, .22); tone(c, o, t, { f: 330, f2: 495, len: .09, vol: .13, cut: 1800 }); },
+    open(c, o, t) { tone(c, o, t, { f: 260, f2: 780, len: .1, vol: .14, cut: 1600 }); },
     add(c, o, t) { notes(c, o, t, [523, 784, 1047], .05, { len: .07, vol: .16 }); },
-    remove(c, o, t) { tone(c, o, t, { f: 520, f2: 110, len: .16, vol: .2, type: 'sawtooth', cut: 1500 }); noise(c, o, t + .1, { len: .06, vol: .4, freq: 900 }); },
+    remove(c, o, t) { tone(c, o, t, { f: 520, f2: 110, len: .16, vol: .2, type: 'sawtooth', cut: 1500 }); pop(c, o, t + .1, 160, .35, .09); },
     reserved(c, o, t) { notes(c, o, t, [740, 740], .1, { len: .06, vol: .18 }); },
     stamp(c, o, t) { // SOLD / BOUGHT: a heavy rubber stamp
       tone(c, o, t, { f: 170, f2: 42, len: .24, vol: 1, type: 'sine' });
-      noise(c, o, t, { len: .07, vol: 1, freq: 900, type: 'lowpass' }); noise(c, o, t + .16, { len: .03, vol: .25, freq: 2200 });
+      pop(c, o, t, 340, .3, .09); pop(c, o, t + .16, 240, .2);
     },
     ven(c, o, t, level = 5) {
       SCALE.slice(0, level + 1).forEach((f, i) => { tone(c, o, t + i * .06, { f, len: .3, vol: .22, type: 'triangle' }); tone(c, o, t + i * .06 + .17, { f: f * 2, len: .2, vol: .05, type: 'sine' }); });
     },
-    saved(c, o, t) { // camera shutter, then a bright chord
-      noise(c, o, t, { len: .035, vol: 1, freq: 2600 }); noise(c, o, t + .08, { len: .05, vol: .8, freq: 1500 });
+    saved(c, o, t) { // two soft taps, then a bright chord
+      pop(c, o, t, 500, .3); pop(c, o, t + .08, 360, .3);
       notes(c, o, t + .17, [523, 659, 784, 1047], .035, { len: .4, vol: .15, type: 'triangle' });
     },
     good(c, o, t) { notes(c, o, t, [659, 988], .08, { len: .12, vol: .16 }); },
@@ -78,7 +77,7 @@ window.Sounds = (() => {
   // Which sound a button gets. Runs before the button's own action redraws the page.
   document.addEventListener('click', e => {
     const b = e.target.closest?.('button');
-    if (!e.isTrusted || !b || b.disabled || b.id === 'sound') return;
+    if (!e.isTrusted || !b || b.disabled || b.dataset.tool === 'sound') return;
     const text = b.textContent.trim(), pressed = b.getAttribute('aria-pressed');
     if (b.dataset.sfx) return play(b.dataset.sfx);
     if (b.closest('#bar .seg, .sides, .kinds')) return play('tab');

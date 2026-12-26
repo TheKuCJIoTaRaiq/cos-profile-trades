@@ -2,9 +2,15 @@
 // It works on a separate demo page, so the real data is not touched (see "guide" in app.js).
 // To remove the guide, delete the line with guide.js in index.html.
 window.Guide = (() => {
-  Object.assign(Lang.RU, {
+  Object.assign(Lang.all.ru, { // Korean and Spanish: lang-ko.js, lang-es.js
     '? Guide': '? Гайд', 'Show how to fill everything in': 'Показать, как всё заполнять', 'Next': 'Дальше', 'Back': 'Назад', 'Finish': 'Готово', 'Close the guide': 'Закрыть гайд',
-    'Hi! Let me show you around': 'Привет! Сейчас всё покажу',
+    'New here?': 'Ты тут впервые?',
+    'I can show you how everything works: a cursor fills in a demo page step by step. It takes a couple of minutes.': 'Могу показать, как тут всё устроено: курсор по шагам заполнит пример. Это займёт пару минут.',
+    'You can also open the guide later with the "? Guide" button at the top.': 'Гайд можно открыть и потом: кнопка «? Гайд» наверху.',
+    'Yes, show me': 'Да, покажи', 'No, thanks': 'Нет, спасибо',
+    'Set it up first': 'Сначала настрой под себя',
+    'Choose your language and turn the music and sounds on or off. These buttons are always here, so you can change it later.': 'Выбери язык, включи или выключи музыку и звуки. Эти кнопки всегда здесь, так что потом всё можно поменять.',
+    'How this works': 'Как это работает',
     'This cursor will fill in a demo page, just watch and click "Next". Your own data is safe: it comes back when the guide closes.': 'Курсор сам заполнит пример, а ты смотри и жми «Дальше». Твои данные не тронутся: они вернутся, когда гайд закроется.',
     'Your profile': 'Твой профиль',
     'Click the square to choose an avatar and type your names. Everything saves by itself.': 'Нажми на квадрат, чтобы выбрать аватар, и впиши свои ники. Всё сохраняется само.',
@@ -36,8 +42,6 @@ window.Guide = (() => {
     'This button puts a PNG into your Downloads folder. Drop it into Discord and you are done!': 'Эта кнопка сохранит PNG в папку «Загрузки». Кидай его в Discord, и готово!',
     'Keep a backup': 'Сделай бэкап',
     'Your data is stored only in this browser. Save a backup file from time to time: the button next to it brings everything back.': 'Данные хранятся только в этом браузере. Иногда сохраняй файл с бэкапом: соседняя кнопка вернёт всё обратно.',
-    'Music, sounds, language': 'Музыка, звуки, язык',
-    'Turn them on or off here at any time.': 'Всё это можно переключить здесь в любой момент.',
     'That is all!': 'Вот и всё!',
     'Now try it yourself. If you forget something, click this button again.': 'Теперь попробуй сам. Если что-то забудешь, нажми эту кнопку ещё раз.'
   });
@@ -58,6 +62,19 @@ html { scroll-padding-top: 96px; } /* the top bar must not cover what the guide 
 .guide-box p { margin: 0; color: #dcdcdc; }
 .guide-box .row { display: flex; align-items: center; gap: 8px; }
 .guide-box .count { flex: 1; color: #a3a3a3; font-size: 13px; }
+.guide-box:lang(ko), .guide-hello:lang(ko) { word-break: keep-all; }
+.guide-set[hidden] { display: none; }
+.guide-set:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.guide-set .langs { grid-column: 1 / -1; order: -1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.guide-set .langs .btn { margin: 0; border-radius: 4px; }
+.guide-hello { width: 460px; padding: 24px; border-color: var(--accent); }
+.guide-hello[open] { display: grid; gap: 16px; }
+.guide-hello::backdrop { background: rgba(0,0,0,.8); }
+.guide-hello h2 { margin: 0; font-size: 22px; }
+.guide-hello p { margin: 0; font-size: 15px; line-height: 1.5; color: #dcdcdc; }
+.guide-hello .small { font-size: 13px; color: #a3a3a3; }
+.guide-hello .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.guide-hello .row .btn { padding: 12px; font-size: 15px; white-space: normal; }
 .guide-box .shut { position: absolute; right: 8px; top: 8px; width: 30px; height: 30px; background: none; border: 0; font-size: 20px; line-height: 1; }
 .guide-box .shut:hover { color: var(--accent); }
 .guide-box .ready { animation: guide-ready 1.2s ease-in-out infinite; }
@@ -78,7 +95,8 @@ html { scroll-padding-top: 96px; } /* the top bar must not cover what the guide 
 
   // ---------- steps: at = the bright part of the page, run = what the cursor does ----------
   const STEPS = [
-    { title: 'Hi! Let me show you around', text: 'This cursor will fill in a demo page, just watch and click "Next". Your own data is safe: it comes back when the guide closes.' },
+    { title: 'Set it up first', text: 'Choose your language and turn the music and sounds on or off. These buttons are always here, so you can change it later.', tools: true, at: () => one('#tools'), run: c => c.move(() => one('#tools .btn')) },
+    { title: 'How this works', text: 'This cursor will fill in a demo page, just watch and click "Next". Your own data is safe: it comes back when the guide closes.' },
     {
       title: 'Your profile', text: 'Click the square to choose an avatar and type your names. Everything saves by itself.', at: () => one('#app .profile'),
       async run(c) {
@@ -184,7 +202,6 @@ html { scroll-padding-top: 96px; } /* the top bar must not cover what the guide 
       title: 'Keep a backup', text: 'Your data is stored only in this browser. Save a backup file from time to time: the button next to it brings everything back.', at: () => button('Export backup', '#bar'),
       run: c => c.point(() => button('Export backup', '#bar'))
     },
-    { title: 'Music, sounds, language', text: 'Turn them on or off here at any time.', at: () => one('#tools'), run: c => c.move(() => one('#tools .btn')) },
     { title: 'That is all!', text: 'Now try it yourself. If you forget something, click this button again.', at: () => one('#guide'), run: c => c.move(() => one('#guide')) }
   ];
 
@@ -192,25 +209,63 @@ html { scroll-padding-top: 96px; } /* the top bar must not cover what the guide 
   const STOP = Symbol('stop');
   let live = null; // the running guide
 
+  const make = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; };
+  // The language buttons are made anew after every click: keep the keyboard on the same one.
+  const refocus = (where, key) => where.querySelector('[data-tool="' + key + '"]')?.focus({ preventScroll: true });
+
+  // The window on the first visit. It is shown once, whatever the answer is.
+  const SEEN = 'cos-welcome';
+  function welcome(app) {
+    try { if (localStorage.getItem(SEEN)) return; } catch { /* storage is blocked: ask every time */ }
+    const box = make('dialog', 'guide-hello');
+    let yes = false;
+    const act = (label, cls, fn) => { const b = make('button', cls, T(label)); b.type = 'button'; b.addEventListener('click', fn); return b; };
+    const fill = key => {
+      const set = make('div', 'guide-set'), row = make('div', 'row'), title = make('h2', '', T('New here?'));
+      set.append(app.tools(fill).at(-1)); // only the languages; music and sounds are in the first step
+      const go = act('Yes, show me', 'btn main', () => { yes = true; box.close(); });
+      row.append(go, act('No, thanks', 'btn', () => box.close()));
+      title.id = 'guide-hello'; box.setAttribute('aria-labelledby', title.id);
+      box.replaceChildren(set, title, make('p', '', T('I can show you how everything works: a cursor fills in a demo page step by step. It takes a couple of minutes.')), row,
+        make('p', 'small', T('You can also open the guide later with the "? Guide" button at the top.')));
+      if (key) refocus(box, key); else go.autofocus = true;
+    };
+    box.addEventListener('close', () => {
+      try { localStorage.setItem(SEEN, '1'); } catch { /* it will ask again */ }
+      box.remove();
+      if (yes) start(app);
+    });
+    fill(); document.body.append(box); box.showModal();
+  }
+
   function start(app) {
     if (live) return;
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const make = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; };
     const spot = make('div', 'guide-spot none'), cursor = make('div', 'guide-cursor'), box = make('div', 'guide-box');
     cursor.innerHTML = '<svg viewBox="0 0 34 34"><path d="M4 3v24l6.500-5.700 4 9 4.800-2.100-4-8.900h8.700z" fill="#fff" stroke="#000" stroke-width="2" stroke-linejoin="round"/></svg>';
     const count = make('span', 'count'), title = make('h2', ''), text = make('p', '');
-    const act = (label, cls, fn) => { const b = make('button', cls, T(label)); b.type = 'button'; b.addEventListener('click', fn); return b; };
-    const back = act('Back', 'btn', () => go(at - 1)), next = act('Next', 'btn main', () => forward());
-    const shut = act('Close the guide', 'shut', () => end());
-    shut.setAttribute('aria-label', shut.textContent); shut.title = shut.textContent; shut.textContent = '×';
+    const act = (cls, fn) => { const b = make('button', cls); b.type = 'button'; b.addEventListener('click', fn); return b; };
+    const back = act('btn', () => go(at - 1)), next = act('btn main', () => forward());
+    const shut = act('shut', () => end());
+    const set = make('div', 'guide-set'); // language, music, sounds: only in the first step
+    shut.textContent = '×';
     const row = make('div', 'row'); row.append(count, back, next);
     title.id = 'guide-title'; text.id = 'guide-text';
     box.setAttribute('role', 'dialog'); box.setAttribute('aria-labelledby', title.id); box.setAttribute('aria-describedby', text.id);
-    box.append(title, text, row, shut);
+    box.append(title, text, set, row, shut);
+    function words(key) {
+      const s = STEPS[at];
+      title.textContent = T(s.title); text.textContent = T(s.text); count.textContent = `${at + 1} / ${STEPS.length}`;
+      back.textContent = T('Back'); next.textContent = T(at === STEPS.length - 1 ? 'Finish' : 'Next');
+      shut.title = T('Close the guide'); shut.setAttribute('aria-label', shut.title);
+      set.hidden = !s.tools; set.replaceChildren(...(s.tools ? app.tools(words) : []));
+      if (key) refocus(set, key);
+    }
     // The page under the guide cannot be clicked, so nobody presses a real button by accident.
     const page = ['app', 'bar', 'tools', 'dlg'].map(id => document.getElementById(id));
 
     const pos = { x: innerWidth / 2, y: innerHeight / 2 }, goal = { ...pos }, frame = { x: innerWidth / 2, y: innerHeight / 2, w: 0, h: 0 }, place = { x: innerWidth / 2 - 170, y: innerHeight / 2 + 40 };
+    let bright = { x: innerWidth / 2, y: innerHeight / 2, w: 0, h: 0 }; // where the frame goes
     let at = -1, run = null, region = null, aim = null, raf = 0, last = 0;
     const snaps = [];
     // Elements are redrawn after every change, so they are looked up again when they are gone.
@@ -228,18 +283,21 @@ html { scroll-padding-top: 96px; } /* the top bar must not cover what the guide 
       cursor.style.transform = `translate(${pos.x - 4}px,${pos.y - 3}px)`;
 
       const e = region && get(region), W = innerWidth, H = innerHeight;
-      let r = { x: W / 2, y: H / 2, w: 0, h: 0 };
+      if (!region) bright = { x: W / 2, y: H / 2, w: 0, h: 0 };
       if (e) {
         const b = e.getBoundingClientRect(), x = Math.max(4, b.left - 10), y = Math.max(e.closest('#app') ? 60 : 4, b.top - 10); // 60: the top bar
-        r = { x, y, w: Math.max(0, Math.min(W - 4, b.right + 10) - x), h: Math.max(0, Math.min(H - 4, b.bottom + 10) - y) };
+        const w = Math.min(W - 4, b.right + 10) - x, h = Math.min(H - 4, b.bottom + 10) - y;
+        // A closed list has no size, and a part may be out of view for a moment: the frame waits instead of flying to the edge.
+        if (b.width && w > 24 && h > 24) bright = { x, y, w, h };
       }
+      const r = bright;
       ease(frame, r);
-      spot.classList.toggle('none', !e);
+      spot.classList.toggle('none', !region);
       Object.assign(spot.style, { left: frame.x + 'px', top: frame.y + 'px', width: frame.w + 'px', height: frame.h + 'px' });
 
       // The text stands where it does not cover the bright part.
       const w = box.offsetWidth, h = box.offsetHeight, m = 16, fit = (v, max) => Math.max(m, Math.min(v, max - m));
-      const to = !e ? { x: (W - w) / 2, y: (H - h) / 2 }
+      const to = !region ? { x: (W - w) / 2, y: (H - h) / 2 }
         : r.x + r.w + m + w + m <= W ? { x: r.x + r.w + m, y: fit(r.y, H - h) }
         : r.x - m - w - m >= 0 ? { x: r.x - m - w, y: fit(r.y, H - h) }
         : r.y + r.h + m + h + m <= H ? { x: fit(r.x, W - w), y: r.y + r.h + m }
@@ -286,7 +344,7 @@ html { scroll-padding-top: 96px; } /* the top bar must not cover what the guide 
         c.look(() => one('#dlg'));
         const line = () => all('#dlg .opt button').find(b => b.textContent === name);
         await c.type(() => one('#dlg input'), name.slice(0, 4).toLowerCase());
-        await c.click(line); c.look(after); await c.wait(150); await c.move(after); await c.wait(200);
+        await c.point(line); need(line).click(); c.look(after); await c.wait(300); await c.move(after); await c.wait(200);
       };
       return c;
     }
@@ -298,8 +356,7 @@ html { scroll-padding-top: 96px; } /* the top bar must not cover what the guide 
       at = i;
       const s = STEPS[i], c = run = actor();
       seen.clear();
-      title.textContent = T(s.title); text.textContent = T(s.text); count.textContent = `${i + 1} / ${STEPS.length}`;
-      back.disabled = i === 0; next.textContent = T(i === STEPS.length - 1 ? 'Finish' : 'Next'); next.classList.remove('ready');
+      words(); back.disabled = i === 0; next.classList.remove('ready');
       region = s.at || null; if (!s.run) aim = null;
       const e = region && get(region);
       if (e) {
@@ -347,5 +404,5 @@ html { scroll-padding-top: 96px; } /* the top bar must not cover what the guide 
     go(0); next.focus({ preventScroll: true });
   }
 
-  return { start, get on() { return !!live; }, steps: STEPS.length };
+  return { start, welcome, get on() { return !!live; }, steps: STEPS.length };
 })();
